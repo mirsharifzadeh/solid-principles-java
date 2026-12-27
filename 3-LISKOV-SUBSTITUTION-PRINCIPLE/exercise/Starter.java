@@ -2,45 +2,57 @@
 // contract. Redesign so substituting Square for Rectangle can never surprise
 // a caller. See README.md in this folder for the full task and requirements.
 
-class Rectangle {
+
+/*
+    I choose the Option B instead of Option A, because I want to keep the mathematical hierarchy.
+    Keeping the mathematical hierarchy, a square is a rectangle.
+    I add another constructor for rectangle which takes only one argument, then sets width and height to that value.
+    Square class which extends Rectangle uses this constructor.
+*/
+
+interface Shape {
+    int getArea();
+}
+
+class Rectangle implements Shape {
     protected int width;
     protected int height;
 
-    public void setWidth(int width) {
+    public Rectangle(int width, int height) {
         this.width = width;
-    }
-
-    public void setHeight(int height) {
         this.height = height;
     }
 
+    public Rectangle(int side){
+        this.width = side;
+        this.height = side;
+    }
+
+    @Override
     public int getArea() {
         return width * height;
     }
 }
 
 class Square extends Rectangle {
-    @Override
-    public void setWidth(int width) {
-        this.width = width;
-        this.height = width; // forces height to match width
-    }
-
-    @Override
-    public void setHeight(int height) {
-        this.width = height;
-        this.height = height;
+    public Square(int a) {
+        super(a);
     }
 }
 
 public class Starter {
-    public static void main(String[] args) {
-        Rectangle rect = new Square();
-        rect.setWidth(5);
-        rect.setHeight(10);
+    static void printArea(Shape shape) {
+        System.out.println("Area: " + shape.getArea());
+    }
 
-        // A caller of Rectangle expects independent width/height -> area 50.
-        // A Square can't honor that -> area is actually 100.
-        System.out.println("Expected 50, got: " + rect.getArea());
+    public static void main(String[] args) {
+
+        Shape rect1 = new Square(5);
+        Shape rect2 = new Rectangle(5, 10);
+
+
+        // Areas for Square and Rectangle.
+        printArea(rect1);
+        printArea(rect2);
     }
 }
