@@ -1,9 +1,44 @@
+interface DiscountPolicy {
+    double apply(double amount);
+}
+
+class RegularCustomerDiscount implements DiscountPolicy {
+    @Override
+    public double apply(double amount) {
+        return amount - (amount * 0.0);
+    }
+}
+
+class PremiumCustomerDiscount implements DiscountPolicy {
+    @Override
+    public double apply(double amount) {
+        return amount - (amount * 0.10);
+    }
+}
+
+class VipCustomerDiscount implements DiscountPolicy {
+    @Override
+    public double apply(double amount) {
+        return amount - (amount * 0.20);
+    }
+}
+
+class StudentCustomerDiscount implements DiscountPolicy {
+    @Override
+    public double apply(double amount) {
+        return amount - (amount * 0.15);
+    }
+}
+
 class DiscountService {
+    private final DiscountPolicy discountPolicy;
+
+    public DiscountService(DiscountPolicy discountPolicy) {
+        this.discountPolicy = discountPolicy;
+    }
+
     public double calculateDiscount(double amount) {
-        if (amount > 1000) {
-            amount = amount * 0.9;
-        }
-        return amount;
+        return discountPolicy.apply(amount);
     }
 }
 
@@ -48,11 +83,15 @@ class RefundService {
 }
 
 class OrderService {
-    private final DiscountService discountService = new DiscountService();
+    private final DiscountService discountService;
     private final PaymentService paymentService = new PaymentService();
     private final OrderProcessor orderProcessor = new OrderProcessor();
     private final EmailService emailService = new EmailService();
     private final LoggerService loggerService = new LoggerService();
+
+    public OrderService(DiscountService discountService) {
+        this.discountService = discountService;
+    }
 
     void checkout(String paymentType, double amount, String email, String order) {
         double finalAmount = discountService.calculateDiscount(amount);
@@ -68,11 +107,5 @@ class OrderService {
         } else {
             throw new RuntimeException("Refund not supported");
         }
-    }
-}
-
-class Main {
-    public static void main(String[] args) {
-        System.out.println("Try Code Star");
     }
 }
