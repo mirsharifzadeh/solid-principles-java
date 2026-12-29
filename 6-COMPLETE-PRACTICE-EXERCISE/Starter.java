@@ -1,3 +1,6 @@
+import java.util.ArrayList;
+import java.util.List;
+
 interface DiscountPolicy {
     double apply(double amount);
 }
@@ -81,6 +84,38 @@ class BankPayment implements PaymentMethod {
     }
 }
 
+interface OrderRepository {
+    void save(String order);
+}
+
+class MySQLOrderRepository implements OrderRepository {
+    @Override
+    public void save(String order) {
+        System.out.println("Saving order to MySQL: " + order);
+    }
+}
+
+class MongoOrderRepository implements OrderRepository {
+    @Override
+    public void save(String order) {
+        System.out.println("Saving order to MongoDB: " + order);
+    }
+}
+
+class InMemoryOrderRepository implements OrderRepository {
+    private final List<String> dataBase = new ArrayList<>();
+
+    @Override
+    public void save(String order) {
+        System.out.println("Saving order to In-Memory DB: " + order);
+        dataBase.add(order);
+    }
+
+    public List<String> getDataBase() {
+        return dataBase;
+    }
+}
+
 class PaymentService {
     private final PaymentMethod paymentMethod;
 
@@ -94,14 +129,45 @@ class PaymentService {
 }
 
 class OrderProcessor {
+    private final OrderRepository orderRepository;
+
+    public OrderProcessor(OrderRepository orderRepository) {
+        this.orderRepository = orderRepository;
+    }
+
     public void process(String order) {
-        System.out.println("Saving order to database: " + order);
+        System.out.println("Saving order to database...");
+        orderRepository.save(order);
     }
 }
 
-class EmailService {
+interface Notification {
+    void notify(String dest);
+}
+
+class EmailService implements Notification {
+    @Override
     public void notify(String email) {
         System.out.println("Sending email to " + email);
+    }
+}
+
+class SmsService implements Notification {
+    @Override
+    public void notify(String number) {
+        System.out.println("Sending SMS to " + number);
+    }
+}
+
+class NotificationService {
+    private final Notification notification;
+
+    public NotificationService(Notification notification) {
+        this.notification = notification;
+    }
+
+    public void processNotification(String dest) {
+        notification.notify(dest);
     }
 }
 
@@ -126,28 +192,25 @@ class RefundService {
 class OrderService {
     private final DiscountService discountService;
     private final PaymentService paymentService;
-    private final OrderProcessor orderProcessor = new OrderProcessor();
-    private final EmailService emailService = new EmailService();
+    private final OrderProcessor orderProcessor;
+    private final NotificationService notificationService;
     private final LoggerService loggerService = new LoggerService();
 
-    public OrderService(DiscountService discountService, PaymentService paymentService) {
+    public OrderService(DiscountService discountService,
+                        PaymentService paymentService,
+                        OrderProcessor orderProcessor,
+                        NotificationService notificationService) {
         this.discountService = discountService;
         this.paymentService = paymentService;
+        this.orderProcessor = orderProcessor;
+        this.notificationService = notificationService;
     }
 
-    void checkout(double amount, String email, String order) {
+    void checkout(double amount, String address, String order) {
         double finalAmount = discountService.calculateDiscount(amount);
         paymentService.pay(finalAmount);
         orderProcessor.process(order);
-        emailService.notify(email);
+        notificationService.processNotification(address);
         loggerService.logging();
-    }
-
-    void refund(String paymentType, double amount) {
-        if(paymentType.equals("credit") || paymentType.equals("paypal")) {
-            System.out.println("Refund processed");
-        } else {
-            throw new RuntimeException("Refund not supported");
-        }
     }
 }
