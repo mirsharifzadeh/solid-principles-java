@@ -42,15 +42,54 @@ class DiscountService {
     }
 }
 
+interface PaymentMethod {
+    void processPayment(double amount);
+}
+
+interface Refundable {
+    void refund(double amount);
+}
+
+class CreditCardPayment implements PaymentMethod, Refundable {
+    @Override
+    public void processPayment(double amount) {
+        System.out.println("Processing credit card: " + amount);
+    }
+
+    @Override
+    public void refund(double amount) {
+        System.out.println("Refund processed: " + amount);
+    }
+}
+
+class PayPalPayment implements PaymentMethod, Refundable {
+    @Override
+    public void processPayment(double amount) {
+        System.out.println("Processing PayPal: " + amount);
+    }
+
+    @Override
+    public void refund(double amount) {
+        System.out.println("Refund processed: " + amount);
+    }
+}
+
+class BankPayment implements PaymentMethod {
+    @Override
+    public void processPayment(double amount) {
+        System.out.println("Processing bank transfer: " + amount);
+    }
+}
+
 class PaymentService {
-    public void pay(String paymentType, double amount) {
-        if (paymentType.equals("credit")) {
-            System.out.println("Processing credit card: " + amount);
-        } else if (paymentType.equals("paypal")) {
-            System.out.println("Processing PayPal: " + amount);
-        } else if (paymentType.equals("bank")) {
-            System.out.println("Processing bank transfer: " + amount);
-        }
+    private final PaymentMethod paymentMethod;
+
+    public PaymentService(PaymentMethod paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public void pay(double amount) {
+        paymentMethod.processPayment(amount);
     }
 }
 
@@ -73,29 +112,32 @@ class LoggerService {
 }
 
 class RefundService {
-    public void refund(String paymentType, double amount) {
-        if (paymentType.equals("credit") || paymentType.equals("paypal")) {
-            System.out.println("Refund processed: " + amount);
-        } else {
-            throw new RuntimeException("Refund not supported");
-        }
+    private final Refundable refundable;
+
+    public RefundService(Refundable refundable) {
+        this.refundable = refundable;
+    }
+
+    public void refund(double amount) {
+        refundable.refund(amount);
     }
 }
 
 class OrderService {
     private final DiscountService discountService;
-    private final PaymentService paymentService = new PaymentService();
+    private final PaymentService paymentService;
     private final OrderProcessor orderProcessor = new OrderProcessor();
     private final EmailService emailService = new EmailService();
     private final LoggerService loggerService = new LoggerService();
 
-    public OrderService(DiscountService discountService) {
+    public OrderService(DiscountService discountService, PaymentService paymentService) {
         this.discountService = discountService;
+        this.paymentService = paymentService;
     }
 
-    void checkout(String paymentType, double amount, String email, String order) {
+    void checkout(double amount, String email, String order) {
         double finalAmount = discountService.calculateDiscount(amount);
-        paymentService.pay(paymentType, finalAmount);
+        paymentService.pay(finalAmount);
         orderProcessor.process(order);
         emailService.notify(email);
         loggerService.logging();
