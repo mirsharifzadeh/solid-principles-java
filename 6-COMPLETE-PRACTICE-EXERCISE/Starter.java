@@ -177,6 +177,34 @@ class LoggerService {
     }
 }
 
+class OrderService {
+    private final DiscountService discountService;
+    private final PaymentService paymentService;
+    private final OrderProcessor orderProcessor;
+    private final NotificationService notificationService;
+    private final LoggerService loggerService;
+
+    public OrderService(DiscountService discountService,
+                        PaymentService paymentService,
+                        OrderProcessor orderProcessor,
+                        NotificationService notificationService,
+                        LoggerService loggerService) {
+        this.discountService = discountService;
+        this.paymentService = paymentService;
+        this.orderProcessor = orderProcessor;
+        this.notificationService = notificationService;
+        this.loggerService = loggerService;
+    }
+
+    public void checkout(double amount, String address, String order) {
+        double finalAmount = discountService.calculateDiscount(amount);
+        paymentService.pay(finalAmount);
+        orderProcessor.process(order);
+        notificationService.processNotification(address);
+        loggerService.logging();
+    }
+}
+
 class RefundService {
     private final Refundable refundable;
 
@@ -189,28 +217,19 @@ class RefundService {
     }
 }
 
-class OrderService {
-    private final DiscountService discountService;
-    private final PaymentService paymentService;
-    private final OrderProcessor orderProcessor;
-    private final NotificationService notificationService;
-    private final LoggerService loggerService = new LoggerService();
+class Main {
+    public static void main(String[] args) {
 
-    public OrderService(DiscountService discountService,
-                        PaymentService paymentService,
-                        OrderProcessor orderProcessor,
-                        NotificationService notificationService) {
-        this.discountService = discountService;
-        this.paymentService = paymentService;
-        this.orderProcessor = orderProcessor;
-        this.notificationService = notificationService;
-    }
+        OrderService orderService = new OrderService(
+                new DiscountService(new RegularCustomerDiscount()),
+                new PaymentService(new CreditCardPayment()),
+                new OrderProcessor(new MySQLOrderRepository()),
+                new NotificationService(new EmailService()),
+                new LoggerService());
 
-    void checkout(double amount, String address, String order) {
-        double finalAmount = discountService.calculateDiscount(amount);
-        paymentService.pay(finalAmount);
-        orderProcessor.process(order);
-        notificationService.processNotification(address);
-        loggerService.logging();
+        orderService.checkout(5000, "user@gmail.com", "#1001");
+
+        RefundService refundService = new RefundService(new CreditCardPayment());
+        refundService.refund(3000);
     }
 }
